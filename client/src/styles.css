@@ -583,3 +583,67 @@ body {
 .task-form select[multiple] {
   width: 100%;
 }
+
+/* Snooze, Done view, backup footer */
+.snooze-choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.link-button {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.notice-banner {
+  background: #eef8f1;
+  border: 1px solid #b9dfc6;
+  color: #2f6b45;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.done-view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.done-summary {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.done-day-heading {
+  font-size: 0.95rem;
+  margin: 0 0 8px;
+}
+
+.done-day-count {
+  color: var(--text-muted);
+  font-weight: normal;
+}
+
+.done-check {
+  color: var(--low);
+  font-weight: bold;
+  margin-top: 2px;
+}
+
+.app-footer {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 40px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}

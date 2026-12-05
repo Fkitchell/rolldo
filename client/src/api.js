@@ -34,6 +34,14 @@ function updateTaskRemote(id, updates) {
   }).then(handle);
 }
 
+function replaceAllTasksRemote(tasks) {
+  return fetch(BASE, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(tasks),
+  }).then(handle);
+}
+
 function deleteTaskRemote(id) {
   return fetch(`${BASE}/${id}`, { method: "DELETE" }).then(handle);
 }
@@ -42,3 +50,5 @@ export const getTasks = USE_LOCAL_STORAGE ? localTasksStore.getTasks : getTasksR
 export const createTask = USE_LOCAL_STORAGE ? localTasksStore.createTask : createTaskRemote;
 export const updateTask = USE_LOCAL_STORAGE ? localTasksStore.updateTask : updateTaskRemote;
 export const deleteTask = USE_LOCAL_STORAGE ? localTasksStore.deleteTask : deleteTaskRemote;
+// Replaces the whole list with an imported backup (an array of tasks).
+export const replaceAllTasks = USE_LOCAL_STORAGE ? localTasksStore.replaceAllTasks : replaceAllTasksRemote;

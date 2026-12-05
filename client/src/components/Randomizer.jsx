@@ -2,10 +2,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { formatDue } from "../../../shared/dueDates.js";
 import { formatMinutes } from "../../../shared/format.js";
 import { weightedPick } from "../../../shared/pick.js";
-import { isReady } from "../../../shared/taskRules.js";
+import { isReady, snoozeEnd } from "../../../shared/taskRules.js";
 import TaskForm from "./TaskForm.jsx";
 
 const PRIORITIES = ["high", "medium", "low"];
+
+const SNOOZE_CHOICES = [
+  { option: "1h", label: "1 hour" },
+  { option: "tonight", label: "Tonight" },
+  { option: "tomorrow", label: "Tomorrow" },
+  { option: "next-week", label: "Next week" },
+];
 
 // Delay (ms) before each successive flicker step during the spin — increasing values
 // create the slot-machine deceleration feel.
@@ -37,6 +44,7 @@ export default function Randomizer({ tasks, onUpdate }) {
   const [spinTick, setSpinTick] = useState(0);
   const [justLanded, setJustLanded] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [snoozing, setSnoozing] = useState(false);
   const spinTimeoutRef = useRef(null);
 
   useEffect(() => {
@@ -103,6 +111,7 @@ export default function Randomizer({ tasks, onUpdate }) {
   function pickFrom(pool) {
     if (spinning) return;
     setEditing(false);
+    setSnoozing(false);
 
     if (pool.length === 0) {
       setPickedId(null);
@@ -160,6 +169,14 @@ export default function Randomizer({ tasks, onUpdate }) {
     if (spinning) return;
     setPickedId(null);
     setEditing(false);
+    setSnoozing(false);
+  }
+
+  // Hides the task from picks until the chosen time, so "not now" sticks.
+  function handleSnooze(option) {
+    if (!picked || spinning) return;
+    onUpdate(picked.id, { snoozedUntil: snoozeEnd(option).toISOString() });
+    handleNotNow();
   }
 
   const deadlineInvalid = timeMode === "deadline" && deadline && availableMinutes == null;
@@ -314,10 +331,23 @@ export default function Randomizer({ tasks, onUpdate }) {
             <button className="btn btn-secondary" onClick={() => setEditing(true)}>
               ✎ Edit
             </button>
+            <button className="btn btn-secondary" onClick={() => setSnoozing((s) => !s)} aria-expanded={snoozing}>
+              💤 Snooze
+            </button>
             <button className="btn btn-ghost" onClick={handleNotNow}>
               Not now
             </button>
           </div>
+          {snoozing && (
+            <div className="snooze-choices">
+              <span className="filter-label">Hide it until</span>
+              {SNOOZE_CHOICES.map((c) => (
+                <button key={c.option} className="btn btn-ghost chip" onClick={() => handleSnooze(c.option)}>
+                  {c.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

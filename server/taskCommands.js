@@ -5,8 +5,11 @@ import { readTasks, writeTasks } from "./taskStore.js";
 import {
   VALID_FREQUENCIES,
   VALID_PRIORITIES,
+  SNOOZE_OPTIONS,
   isReady,
+  isSnoozed,
   parseDueDate,
+  snoozeEnd,
   reactivateDueTasks,
   releaseBlockedBy,
   sanitizeTaskInput,
@@ -72,8 +75,8 @@ function resolveBlockers(tasks, body) {
   return body;
 }
 
-// Adds friendly fields, including why a task isn't ready yet: the open tasks it's waiting on
-// and the day it starts.
+// Adds friendly fields, including why a task isn't ready yet: the open tasks it's waiting on,
+// the day it starts, and when its snooze ends.
 function present(task, tasksById) {
   const waitingOn = (task.blockedBy ?? []).map((id) => tasksById.get(id)).filter((t) => t && !t.completed);
   const notStarted = !isReady({ startDate: task.startDate }, tasksById);
@@ -84,7 +87,12 @@ function present(task, tasksById) {
     ready: isReady(task, tasksById),
     waitingOn: waitingOn.map((t) => t.title),
     startLabel: notStarted ? `Starts ${formatStart(task.startDate)}` : null,
+    snoozeLabel: isSnoozed(task) ? `Snoozed until ${formatMoment(task.snoozedUntil)}` : null,
   };
+}
+
+function formatMoment(iso) {
+  return new Date(iso).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
 function formatStart(startDate) {
@@ -99,6 +107,15 @@ function presentAll(tasks, subset) {
 }
 
 function filterTasks(tasks, filters = {}) {
+  if (filters.doneSince !== undefined) {
+    // Finished on or after that day, newest first. A repeating task that has come back still counts.
+    const since = parseDateField("done-since", filters.doneSince);
+    if (!since) fail("done-since needs a date");
+    const start = parseDueDate(since);
+    return tasks
+      .filter((t) => t.completedAt && new Date(t.completedAt) >= start)
+      .sort((a, b) => (a.completedAt < b.completedAt ? 1 : -1));
+  }
   let result = filters.all ? tasks : tasks.filter((t) => !t.completed);
   if (filters.ready) {
     const tasksById = byId(tasks);
@@ -137,8 +154,12 @@ function withTasks(fn) {
   return result;
 }
 
-export function listTasks(filters) {
-  return withTasks((tasks) => ({ result: presentAll(tasks, filterTasks(tasks, filters).sort(compareDueDates)) }));
+export function listTasks(filters = {}) {
+  return withTasks((tasks) => {
+    const subset = filterTasks(tasks, filters);
+    if (filters.doneSince === undefined) subset.sort(compareDueDates);
+    return { result: presentAll(tasks, subset) };
+  });
 }
 
 export function findTasks(text, filters) {
@@ -179,6 +200,14 @@ export function updateTask(id, fields) {
 
 export function setCompleted(id, completed) {
   return changeTask(id, { completed });
+}
+
+// Hides a task from roll and --ready until a moment chosen from SNOOZE_OPTIONS; "none" wakes it.
+export function snoozeTask(id, option = "tomorrow") {
+  if (option === "none") return changeTask(id, { snoozedUntil: null });
+  const end = snoozeEnd(option);
+  if (!end) fail(`invalid snooze "${option}" (use ${SNOOZE_OPTIONS.join(", ")} or none)`);
+  return changeTask(id, { snoozedUntil: end.toISOString() });
 }
 
 export function deleteTask(id) {

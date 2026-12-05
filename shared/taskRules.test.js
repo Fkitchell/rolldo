@@ -9,6 +9,9 @@ import {
   sanitizeTaskInput,
   isReady,
   releaseBlockedBy,
+  isSnoozed,
+  snoozeEnd,
+  sanitizeImportedTasks,
 } from "./taskRules.js";
 
 // Freezes `new Date()` at a local-time moment so recurrence math is deterministic.
@@ -63,6 +66,8 @@ describe("sanitizeTaskInput", () => {
       estimatedMinutes: null,
       recurrence: null,
       completed: false,
+      completedAt: null,
+      snoozedUntil: null,
       nextDueAt: null,
       dueDate: null,
       previousDueDate: null,
@@ -203,5 +208,80 @@ describe("reactivateDueTasks", () => {
     assert.equal(tasks[0].nextDueAt, null);
     assert.equal(tasks[0].previousDueDate, null);
     assert.equal(reactivateDueTasks(tasks), false);
+  });
+});
+
+describe("completedAt", () => {
+  test("is stamped on completion, kept when a repeating task comes back, cleared on uncheck", () => {
+    setNow(2026, 12, 4, 9);
+    const daily = sanitizeTaskInput({ title: "Stretch", recurrence: { frequency: "daily", interval: 1 } });
+    const done = sanitizeTaskInput({ completed: true }, daily);
+    assert.equal(done.completedAt, new Date(2026, 11, 4, 9).toISOString());
+
+    const list = [{ id: "x", ...done }];
+    setNow(2026, 12, 5, 9);
+    reactivateDueTasks(list);
+    assert.equal(list[0].completed, false);
+    assert.equal(list[0].completedAt, done.completedAt);
+
+    const oneOff = sanitizeTaskInput({ completed: true }, sanitizeTaskInput({ title: "Call mum" }));
+    assert.ok(oneOff.completedAt);
+    assert.equal(sanitizeTaskInput({ completed: false }, oneOff).completedAt, null);
+  });
+});
+
+describe("snooze", () => {
+  test("snoozeEnd picks the right moment for each option", () => {
+    const morning = new Date(2026, 11, 4, 9, 30);
+    assert.equal(snoozeEnd("1h", morning).getTime(), new Date(2026, 11, 4, 10, 30).getTime());
+    assert.equal(snoozeEnd("tonight", morning).getTime(), new Date(2026, 11, 4, 18).getTime());
+    const evening = new Date(2026, 11, 4, 19);
+    assert.equal(snoozeEnd("tonight", evening).getTime(), new Date(2026, 11, 4, 20).getTime());
+    assert.equal(snoozeEnd("tomorrow", morning).getTime(), new Date(2026, 11, 5).getTime());
+    assert.equal(snoozeEnd("next-week", morning).getTime(), new Date(2026, 11, 11).getTime());
+    assert.equal(snoozeEnd("bogus", morning), null);
+  });
+
+  test("a snoozed task isn't ready until the snooze ends; completing clears it", () => {
+    const now = new Date(2026, 11, 4, 9);
+    const until = new Date(2026, 11, 4, 10).toISOString();
+    const task = sanitizeTaskInput({ title: "t", snoozedUntil: until });
+    assert.equal(task.snoozedUntil, until);
+    assert.equal(isSnoozed(task, now), true);
+    assert.equal(isReady(task, new Map(), "2026-12-04", now), false);
+    assert.equal(isReady(task, new Map(), "2026-12-04", new Date(2026, 11, 4, 11)), true);
+    assert.equal(sanitizeTaskInput({ snoozedUntil: null }, task).snoozedUntil, null);
+    assert.equal(sanitizeTaskInput({ snoozedUntil: "not a date" }, task).snoozedUntil, null);
+    assert.equal(sanitizeTaskInput({ completed: true }, task).snoozedUntil, null);
+  });
+});
+
+describe("sanitizeImportedTasks", () => {
+  test("keeps valid tasks as they are without firing completion transitions", () => {
+    const original = {
+      id: "abc",
+      ...sanitizeTaskInput({ title: "Pay rent", dueDate: "2026-12-31", recurrence: { frequency: "monthly", interval: 1 } }),
+      completed: true,
+      completedAt: "2026-12-01T10:00:00.000Z",
+      nextDueAt: "2026-12-20T10:00:00.000Z",
+      createdAt: "2026-11-01T10:00:00.000Z",
+    };
+    const [imported] = sanitizeImportedTasks([original]);
+    assert.deepEqual(imported, original);
+  });
+
+  test("rejects non-arrays and untitled tasks, cleans junk, and fixes missing or duplicate ids", () => {
+    assert.throws(() => sanitizeImportedTasks({}), /array/);
+    assert.throws(() => sanitizeImportedTasks([{ title: "ok" }, { notes: "no title" }]), /task 2/);
+    const [a, b] = sanitizeImportedTasks([
+      { id: "same", title: "A", priority: "urgent", tags: "nope", completedAt: "garbage", dueAnchorDay: 99 },
+      { id: "same", title: "B" },
+    ]);
+    assert.equal(a.priority, "medium");
+    assert.deepEqual(a.tags, []);
+    assert.equal(a.completedAt, null);
+    assert.equal(a.dueAnchorDay, null);
+    assert.ok(a.createdAt);
+    assert.notEqual(b.id, "same");
   });
 });
