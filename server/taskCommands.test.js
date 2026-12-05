@@ -7,7 +7,7 @@ import path from "path";
 // taskStore.js reads ROLLDO_DATA_FILE at import time, so set it before loading the commands.
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rolldo-test-"));
 process.env.ROLLDO_DATA_FILE = path.join(dir, "tasks.json");
-const { TaskError, listTasks, findTasks, addTask, updateTask, setCompleted, deleteTask, rollTask } = await import(
+const { TaskError, listTasks, findTasks, addTask, updateTask, setCompleted, deleteTask, rollTask, snoozeTask } = await import(
   "./taskCommands.js"
 );
 
@@ -80,4 +80,36 @@ test("blocked and not-yet-started tasks stay out of ready lists and rolls until 
   assert.equal(updateTask(later.id, { start: "none" }).ready, true);
   assert.equal(updateTask(waiting.id, { blocked_by: [later.id] }).ready, false);
   assert.deepEqual(updateTask(waiting.id, { blocked_by: "none" }).blockedBy, []);
+});
+
+test("snoozed tasks stay out of rolls and ready lists until woken", () => {
+  const snoozy = addTask({ title: "Sort the garage", tags: ["snooze"] });
+  const other = addTask({ title: "Water plants", tags: ["snooze"] });
+
+  const snoozed = snoozeTask(snoozy.id.slice(0, 8), "next-week");
+  assert.equal(snoozed.ready, false);
+  assert.match(snoozed.snoozeLabel, /^Snoozed until /);
+  assert.deepEqual(listTasks({ tag: "snooze", ready: true }).map((t) => t.id), [other.id]);
+  for (let i = 0; i < 20; i++) assert.equal(rollTask({ tag: "snooze" }).id, other.id);
+
+  assert.throws(() => snoozeTask(snoozy.id, "forever"), TaskError);
+  const woken = snoozeTask(snoozy.id, "none");
+  assert.equal(woken.ready, true);
+  assert.equal(woken.snoozeLabel, null);
+});
+
+test("doneSince lists tasks finished on or after a day, newest first", () => {
+  const first = addTask({ title: "Done first", tags: ["history"] });
+  const second = addTask({ title: "Done second", tags: ["history"] });
+  setCompleted(first.id, true);
+  setCompleted(second.id, true);
+
+  const today = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  const todayStr = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+  const done = listTasks({ doneSince: todayStr }).filter((t) => t.tags.includes("History"));
+  assert.deepEqual(done.map((t) => t.id).sort(), [first.id, second.id].sort());
+  assert.ok(done.every((t) => t.completedAt));
+  assert.equal(listTasks({ doneSince: "2999-01-01" }).length, 0);
+  assert.throws(() => listTasks({ doneSince: "last week" }), TaskError);
 });

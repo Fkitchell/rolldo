@@ -11,17 +11,20 @@ import {
   setCompleted,
   deleteTask,
   rollTask,
+  snoozeTask,
 } from "./taskCommands.js";
 
 const USAGE = `Usage: node cli.js <command> [options]
 
 Commands:
   list [--all] [--ready] [--tag T] [--priority P] [--due-within N]
+  list --done-since YYYY-MM-DD   (tasks finished since that day, newest first)
   find <text> [--all]
   add --title T [task options]
   update <id> [--title T] [task options]
   done <id>
   undo <id>
+  snooze <id> [1h|tonight|tomorrow|next-week|none]   (default tomorrow; none wakes it)
   delete <id>
   roll [--tag T] [--priority P] [--max-minutes N]
 
@@ -30,7 +33,7 @@ Task options:
   --minutes N|none   --notes TEXT   --repeat daily|weekly|monthly[:interval]|none
   --start YYYY-MM-DD|none   --blocked-by id1,id2|none
 
---ready leaves out tasks that are blocked or haven't started; roll always does.
+--ready leaves out tasks that are blocked, snoozed or haven't started; roll always does.
 
 <id> may be the full id or a unique prefix of it. Output is JSON.`;
 
@@ -40,6 +43,7 @@ const OPTIONS = {
   priority: { type: "string" },
   "due-within": { type: "string" },
   "max-minutes": { type: "string" },
+  "done-since": { type: "string" },
   title: { type: "string" },
   tags: { type: "string" },
   due: { type: "string" },
@@ -68,6 +72,7 @@ function filters(values) {
     priority: values.priority,
     dueWithin: values["due-within"],
     maxMinutes: values["max-minutes"],
+    doneSince: values["done-since"],
   };
 }
 
@@ -90,6 +95,8 @@ function run(argv) {
       return setCompleted(rest[0], true);
     case "undo":
       return setCompleted(rest[0], false);
+    case "snooze":
+      return snoozeTask(rest[0], rest[1]);
     case "delete":
       return deleteTask(rest[0]);
     case "roll":

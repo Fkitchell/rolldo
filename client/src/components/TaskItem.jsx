@@ -2,7 +2,16 @@ import { useState } from "react";
 import TaskForm from "./TaskForm.jsx";
 import { formatDue } from "../../../shared/dueDates.js";
 import { formatMinutes, formatRecurrence } from "../../../shared/format.js";
-import { formatDueDate, parseDueDate } from "../../../shared/taskRules.js";
+import { formatDueDate, isSnoozed, parseDueDate } from "../../../shared/taskRules.js";
+
+function formatSnooze(snoozedUntil) {
+  const end = new Date(snoozedUntil);
+  const sameDay = formatDueDate(end) === formatDueDate(new Date());
+  const options = sameDay
+    ? { hour: "numeric", minute: "2-digit" }
+    : { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" };
+  return end.toLocaleString(undefined, options);
+}
 
 function formatNextDue(nextDueAt) {
   if (!nextDueAt) return null;
@@ -38,6 +47,7 @@ export default function TaskItem({ task, tasks = [], onUpdate, onDelete }) {
   const nextDueLabel = formatNextDue(task.nextDueAt);
   const due = task.completed ? null : formatDue(task.dueDate);
   const startLabel = task.completed ? null : formatStart(task.startDate);
+  const snoozeLabel = !task.completed && isSnoozed(task) ? formatSnooze(task.snoozedUntil) : null;
   const waitingOn = task.completed
     ? []
     : (task.blockedBy ?? []).map((id) => tasks.find((t) => t.id === id)).filter((t) => t && !t.completed);
@@ -58,10 +68,18 @@ export default function TaskItem({ task, tasks = [], onUpdate, onDelete }) {
           {timeLabel && <span className="badge badge-time">~{timeLabel}</span>}
           {recurrenceLabel && <span className="badge badge-recurring">🔁 {recurrenceLabel}</span>}
         </div>
-        {(waitingOn.length > 0 || startLabel) && (
+        {(waitingOn.length > 0 || startLabel || snoozeLabel) && (
           <div className="task-item-meta task-item-not-ready">
             {waitingOn.length > 0 && <span>⏳ Waiting on {waitingOn.map((t) => t.title).join(", ")}</span>}
             {startLabel && <span>Starts {startLabel}</span>}
+            {snoozeLabel && (
+              <span>
+                💤 Snoozed until {snoozeLabel}{" "}
+                <button className="link-button" onClick={() => onUpdate(task.id, { snoozedUntil: null })}>
+                  Wake
+                </button>
+              </span>
+            )}
           </div>
         )}
         {(task.tags?.length > 0 || task.notes || nextDueLabel) && (

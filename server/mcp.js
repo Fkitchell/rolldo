@@ -12,6 +12,7 @@ import {
   setCompleted,
   deleteTask,
   rollTask,
+  snoozeTask,
 } from "./taskCommands.js";
 
 const SERVER_INFO = { name: "rolldo", version: "1.0.0" };
@@ -22,7 +23,8 @@ const INSTRUCTIONS = `Rolldo is the user's personal task list / to-do list.
 - Recurrence: "every week" -> weekly, "every 2 weeks" -> weekly:2, "quarterly" -> monthly:3.
 - Priority: "urgent"/"important"/"asap" -> high, "someday"/"whenever" -> low; otherwise leave it unset (medium).
 - Before changing a task the user named in words, call find_tasks to get its id. If several match, ask which one.
-- "after X is done"/"once X is finished" -> blocked_by with X's id; "not before Monday"/"starting next week" -> start. Tasks that aren't ready yet show \`waitingOn\` and \`startLabel\`.
+- "after X is done"/"once X is finished" -> blocked_by with X's id; "not before Monday"/"starting next week" -> start. Tasks that aren't ready yet show \`waitingOn\`, \`startLabel\` and \`snoozeLabel\`.
+- "not now"/"remind me later"/"skip it today" -> snooze_task. "What did I get done this week?" -> list_tasks with doneSince.
 - Always confirm with the user before delete_task.
 - Reply with a short readable list (title, priority if not medium, dueLabel, repeat, tags), not raw JSON.`;
 
@@ -61,7 +63,14 @@ const TOOLS = [
         all: { type: "boolean", description: "Include completed tasks" },
         ...FILTER_PROPS,
         dueWithin: { type: "number", description: "Only tasks due within this many days (0 = today or overdue)" },
-        ready: { type: "boolean", description: "Leave out tasks that are waiting on another task or haven't started" },
+        ready: {
+          type: "boolean",
+          description: "Leave out tasks that are waiting on another task, snoozed, or haven't started",
+        },
+        doneSince: {
+          type: "string",
+          description: "Instead list tasks finished on or after this day (YYYY-MM-DD), newest first; `completedAt` says when",
+        },
       },
     },
     annotations: { readOnlyHint: true },
@@ -111,6 +120,17 @@ const TOOLS = [
     run: ({ id }) => setCompleted(id, false),
   },
   {
+    name: "snooze_task",
+    description:
+      "Hide a task from roll_task and ready lists for a while. 1h = an hour, tonight = 6pm today, tomorrow = start of tomorrow, next-week = start of the day a week out; none wakes it now.",
+    inputSchema: {
+      type: "object",
+      properties: { ...ID_PROP, until: { type: "string", enum: ["1h", "tonight", "tomorrow", "next-week", "none"] } },
+      required: ["id"],
+    },
+    run: ({ id, until }) => snoozeTask(id, until),
+  },
+  {
     name: "delete_task",
     description: "Permanently delete a task. Confirm with the user first.",
     inputSchema: { type: "object", properties: ID_PROP, required: ["id"] },
@@ -120,7 +140,7 @@ const TOOLS = [
   {
     name: "roll_task",
     description:
-      "Pick one open, ready task at random, weighted by priority and due-date urgency (the app's randomizer). Skips tasks that are waiting on another task or haven't reached their start date. Returns null if nothing matches.",
+      "Pick one open, ready task at random, weighted by priority and due-date urgency (the app's randomizer). Skips tasks that are waiting on another task, snoozed, or haven't reached their start date. Returns null if nothing matches.",
     inputSchema: {
       type: "object",
       properties: {

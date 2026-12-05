@@ -1,16 +1,28 @@
 import express from "express";
 import crypto from "crypto";
 import { readTasks, writeTasks } from "./taskStore.js";
-import { reactivateDueTasks, releaseBlockedBy, sanitizeTaskInput } from "../shared/taskRules.js";
+import { reactivateDueTasks, releaseBlockedBy, sanitizeImportedTasks, sanitizeTaskInput } from "../shared/taskRules.js";
 
 const PORT = Number(process.env.ROLLDO_PORT) || 3001;
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: "5mb" }));
 
 app.get("/api/tasks", (req, res) => {
   const tasks = readTasks();
   if (reactivateDueTasks(tasks)) writeTasks(tasks);
+  res.json(tasks);
+});
+
+// Replaces the whole list with an imported backup.
+app.put("/api/tasks", (req, res) => {
+  let tasks;
+  try {
+    tasks = sanitizeImportedTasks(req.body);
+  } catch (err) {
+    return res.status(400).json({ error: `Couldn't import: ${err.message}` });
+  }
+  writeTasks(tasks);
   res.json(tasks);
 });
 
