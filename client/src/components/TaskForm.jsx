@@ -1,9 +1,12 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import TagPicker from "./TagPicker.jsx";
+import { addTag, collectTags } from "../tagSuggestions.js";
 
 const emptyForm = {
   title: "",
   priority: "medium",
-  tagsText: "",
+  tags: [],
+  tagDraft: "",
   notes: "",
   estimatedValue: "",
   estimatedUnit: "minutes",
@@ -26,7 +29,8 @@ function toForm(task) {
   return {
     title: task.title || "",
     priority: task.priority || "medium",
-    tagsText: (task.tags || []).join(", "),
+    tags: task.tags || [],
+    tagDraft: "",
     notes: task.notes || "",
     estimatedValue: task.estimatedMinutes
       ? String(usingHours ? task.estimatedMinutes / 60 : task.estimatedMinutes)
@@ -52,10 +56,8 @@ function toFields(form) {
   return {
     title: form.title.trim(),
     priority: form.priority,
-    tags: form.tagsText
-      .split(",")
-      .map((t) => t.trim())
-      .filter(Boolean),
+    // Keep a tag that was typed but not yet added with Enter or a comma.
+    tags: addTag(form.tags, form.tagDraft),
     notes: form.notes.trim(),
     estimatedMinutes: toMinutes(form.estimatedValue, form.estimatedUnit),
     recurrence,
@@ -74,6 +76,8 @@ export default function TaskForm({ onSubmit, initial, onCancel, tasks = [] }) {
   const blockerOptions = tasks.filter(
     (t) => t.id !== initial?.id && (!t.completed || form.blockedBy.includes(t.id)),
   );
+
+  const allTags = useMemo(() => collectTags(tasks), [tasks]);
 
   function update(field, value) {
     setForm((f) => ({ ...f, [field]: value }));
@@ -121,15 +125,16 @@ export default function TaskForm({ onSubmit, initial, onCancel, tasks = [] }) {
           </select>
         </label>
 
-        <label className="field">
+        <div className="field">
           <span>Tags</span>
-          <input
-            type="text"
-            placeholder="home, quick, errand"
-            value={form.tagsText}
-            onChange={(e) => update("tagsText", e.target.value)}
+          <TagPicker
+            value={form.tags}
+            onChange={(tags) => update("tags", tags)}
+            allTags={allTags}
+            draft={form.tagDraft}
+            onDraftChange={(text) => update("tagDraft", text)}
           />
-        </label>
+        </div>
 
         <label className="field">
           <span>Est. time</span>
