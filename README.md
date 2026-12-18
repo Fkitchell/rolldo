@@ -18,7 +18,9 @@ Other things the app does:
   has a **Wake** link to end the snooze early.
 - **Done tab:** tasks finished today, in the last 7 days or in the last 30 days,
   grouped by day. Each completion stores a `completedAt` time; a repeating task
-  shows on the day it was last done.
+  shows on the day it was last done. **Not done** on a row takes a mistaken
+  completion back: the task returns to the list with its old due date (a
+  repeating task that has already come back just drops out of Done).
 
 ## Running locally
 

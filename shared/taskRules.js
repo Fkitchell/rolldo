@@ -183,10 +183,11 @@ export function sanitizeTaskInput(body, existing = {}) {
   const completed = typeof body.completed === "boolean" ? body.completed : wasCompleted;
 
   // When the task was last finished. Kept when a repeating task comes back, so it still
-  // counts as done that day; cleared only when the user unchecks it.
+  // counts as done that day; cleared only when the user marks it not done. An explicit
+  // "not done" also clears it on a repeating task that has already come back.
   let completedAt = existing.completedAt ?? null;
   if (completed && !wasCompleted) completedAt = new Date().toISOString();
-  else if (!completed && wasCompleted) completedAt = null;
+  else if (!completed && (wasCompleted || body.completed === false)) completedAt = null;
 
   // Finishing a task ends any snooze on it.
   let snoozedUntil = body.snoozedUntil !== undefined ? sanitizeTimestamp(body.snoozedUntil) : existing.snoozedUntil ?? null;
