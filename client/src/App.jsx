@@ -138,7 +138,7 @@ export default function App() {
         ) : tab === "random" ? (
           <Randomizer tasks={tasks} onUpdate={handleUpdate} />
         ) : (
-          <DoneView tasks={tasks} />
+          <DoneView tasks={tasks} onUpdate={handleUpdate} />
         )}
       </main>
 
