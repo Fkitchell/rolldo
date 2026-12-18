@@ -3,6 +3,7 @@ import { formatDue } from "../../../shared/dueDates.js";
 import { formatMinutes } from "../../../shared/format.js";
 import { weightedPick } from "../../../shared/pick.js";
 import { isReady, snoozeEnd } from "../../../shared/taskRules.js";
+import FocusView from "./FocusView.jsx";
 import TaskForm from "./TaskForm.jsx";
 
 const PRIORITIES = ["high", "medium", "low"];
@@ -45,6 +46,7 @@ export default function Randomizer({ tasks, onUpdate }) {
   const [justLanded, setJustLanded] = useState(false);
   const [editing, setEditing] = useState(false);
   const [snoozing, setSnoozing] = useState(false);
+  const [focusing, setFocusing] = useState(false);
   const spinTimeoutRef = useRef(null);
 
   useEffect(() => {
@@ -112,6 +114,7 @@ export default function Randomizer({ tasks, onUpdate }) {
     if (spinning) return;
     setEditing(false);
     setSnoozing(false);
+    setFocusing(false);
 
     if (pool.length === 0) {
       setPickedId(null);
@@ -158,9 +161,17 @@ export default function Randomizer({ tasks, onUpdate }) {
     pickFrom(pool.length > 0 ? pool : filtered);
   }
 
+  // Opens the focus view; the task is only completed from there, with "Did This".
   function handleDoThis() {
     if (!picked || spinning) return;
+    setSnoozing(false);
+    setFocusing(true);
+  }
+
+  function handleDidThis() {
+    if (!picked) return;
     onUpdate(picked.id, { completed: true });
+    setFocusing(false);
     setPickedId(null);
     setEditing(false);
   }
@@ -170,6 +181,7 @@ export default function Randomizer({ tasks, onUpdate }) {
     setPickedId(null);
     setEditing(false);
     setSnoozing(false);
+    setFocusing(false);
   }
 
   // Hides the task from picks until the chosen time, so "not now" sticks.
@@ -323,7 +335,7 @@ export default function Randomizer({ tasks, onUpdate }) {
 
           <div className="result-actions">
             <button className="btn btn-primary" onClick={handleDoThis}>
-              ✓ Do this
+              ▶ Do this
             </button>
             <button className="btn btn-secondary" onClick={handleReroll}>
               🎲 Reroll
@@ -349,6 +361,10 @@ export default function Randomizer({ tasks, onUpdate }) {
             </div>
           )}
         </div>
+      )}
+
+      {focusing && picked && (
+        <FocusView task={picked} onDone={handleDidThis} onClose={() => setFocusing(false)} />
       )}
     </div>
   );
