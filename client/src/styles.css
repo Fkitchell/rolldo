@@ -584,6 +584,87 @@ body {
   width: 100%;
 }
 
+/* Tag picker: chips plus a filtering dropdown of existing tags */
+.tag-picker {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-height: 37px;
+  padding: 4px 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: text;
+}
+
+.tag-picker:focus-within {
+  border-color: var(--accent);
+}
+
+.tag-picker-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding-right: 4px;
+}
+
+.tag-picker-chip-remove {
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font-size: 0.95rem;
+  line-height: 1;
+  padding: 0 2px;
+  opacity: 0.6;
+}
+
+.tag-picker-chip-remove:hover {
+  opacity: 1;
+}
+
+.task-form .tag-picker input.tag-picker-input {
+  flex: 1;
+  min-width: 80px;
+  width: auto;
+  border: none;
+  outline: none;
+  padding: 4px;
+  background: transparent;
+}
+
+.tag-picker-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 10;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  max-height: 200px;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+}
+
+.tag-picker-option {
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.tag-picker-option.active {
+  background: #eee9ff;
+  color: var(--accent-dark);
+}
+
 /* Snooze, Done view, backup footer */
 .snooze-choices {
   display: flex;
