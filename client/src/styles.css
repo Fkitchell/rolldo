@@ -728,3 +728,98 @@ body {
   padding-top: 16px;
   border-top: 1px solid var(--border);
 }
+
+/* Focus view: only the task being worked on, full screen or popped out */
+.focus-dialog {
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 24px;
+  border: none;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.focus-dialog[open] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.focus-dialog::backdrop {
+  background: rgba(30, 28, 25, 0.6);
+}
+
+.focus-content {
+  width: 100%;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 8px solid var(--border);
+  border-radius: var(--radius);
+  padding: 36px 32px;
+}
+
+.focus-content.priority-high {
+  border-top-color: var(--high);
+}
+.focus-content.priority-medium {
+  border-top-color: var(--medium);
+}
+.focus-content.priority-low {
+  border-top-color: var(--low);
+}
+
+.focus-title {
+  margin: 0;
+  font-size: 2.2rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.focus-notes {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 1.05rem;
+  white-space: pre-wrap;
+}
+
+.focus-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+/* Popped-out window: small and always on top */
+.focus-pip-body {
+  margin: 0;
+  padding: 10px;
+  background: var(--bg);
+}
+
+.focus-content.focus-pip {
+  max-width: none;
+  padding: 16px;
+  gap: 10px;
+  border-top-width: 6px;
+}
+
+.focus-pip .focus-title {
+  font-size: 1.3rem;
+}
+
+.focus-pip .focus-notes {
+  font-size: 0.9rem;
+}
+
+.focus-pip .btn-large {
+  padding: 10px 18px;
+  font-size: 1rem;
+}
