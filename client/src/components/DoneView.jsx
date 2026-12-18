@@ -16,8 +16,8 @@ function dayHeading(key, todayKey, yesterdayKey) {
 }
 
 // Tasks finished recently, grouped by day. A repeating task shows on the day it was last done,
-// even if it has already come back onto the list.
-export default function DoneView({ tasks }) {
+// even if it has already come back onto the list. "Not done" takes a mistaken completion back.
+export default function DoneView({ tasks, onUpdate }) {
   const [days, setDays] = useState(7);
 
   const { groups, total, minutes } = useMemo(() => {
@@ -92,6 +92,15 @@ export default function DoneView({ tasks }) {
                       </span>
                     ))}
                   </div>
+                </div>
+                <div className="task-item-actions">
+                  <button
+                    className="btn btn-ghost"
+                    onClick={() => onUpdate(t.id, { completed: false })}
+                    title="Move back to the list"
+                  >
+                    Not done
+                  </button>
                 </div>
               </li>
             ))}

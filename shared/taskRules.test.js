@@ -228,6 +228,20 @@ describe("completedAt", () => {
     assert.ok(oneOff.completedAt);
     assert.equal(sanitizeTaskInput({ completed: false }, oneOff).completedAt, null);
   });
+
+  test("marking a repeating task that already came back as not done clears completedAt", () => {
+    setNow(2026, 12, 4, 9);
+    const done = sanitizeTaskInput({ completed: true }, sanitizeTaskInput({ title: "Stretch", recurrence: { frequency: "daily", interval: 1 } }));
+    const list = [{ id: "x", ...done }];
+    setNow(2026, 12, 5, 9);
+    reactivateDueTasks(list);
+
+    assert.equal(sanitizeTaskInput({ title: "Stretch more" }, list[0]).completedAt, done.completedAt);
+    const undone = sanitizeTaskInput({ completed: false }, list[0]);
+    assert.equal(undone.completed, false);
+    assert.equal(undone.completedAt, null);
+    assert.equal(undone.dueDate, list[0].dueDate);
+  });
 });
 
 describe("snooze", () => {
